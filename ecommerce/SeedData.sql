@@ -12,20 +12,20 @@ SELECT setval('public.member_role_id_seq', 2, true);
 -- Passwords are bcrypt hashes of 'Password1!'
 -- ============================================
 INSERT INTO public.member (id, username, email, dob, password, role, gender) VALUES
-(1,  'admin',        'admin@shop.com',        '1985-03-15', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 'M'),
-(2,  'johnsmith',    'john@example.com',      '1995-06-20', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'M'),
-(3,  'janetaylor',   'jane@example.com',      '1998-11-05', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'F'),
-(4,  'mikewong',     'mike@example.com',      '1990-02-28', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'M'),
-(5,  'sarahlee',     'sarah@example.com',     '2000-07-14', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'F'),
-(6,  'davidtan',     'david@example.com',     '1993-09-30', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'M'),
-(7,  'emilychua',    'emily@example.com',     '1997-04-18', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'F'),
-(8,  'ryanng',       'ryan@example.com',      '1988-12-01', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'M'),
-(9,  'lisamei',      'lisa@example.com',      '2002-08-22', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'F'),
-(10, 'tomkoh',       'tom@example.com',       '1991-01-10', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'M'),
-(11, 'nancylim',     'nancy@example.com',     '1996-05-25', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'F'),
-(12, 'kevinoh',      'kevin@example.com',     '1983-10-08', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'M'),
-(13, 'gracetan',     'grace@example.com',     '1999-03-17', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'F'),
-(14, 'bennylow',     'benny@example.com',     '1987-07-04', '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 2, 'M');
+(1,  'admin',        'admin@shop.com',        '1985-03-15', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 1, 'M'),
+(2,  'johnsmith',    'john@example.com',      '1995-06-20', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'M'),
+(3,  'janetaylor',   'jane@example.com',      '1998-11-05', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'F'),
+(4,  'mikewong',     'mike@example.com',      '1990-02-28', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'M'),
+(5,  'sarahlee',     'sarah@example.com',     '2000-07-14', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'F'),
+(6,  'davidtan',     'david@example.com',     '1993-09-30', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'M'),
+(7,  'emilychua',    'emily@example.com',     '1997-04-18', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'F'),
+(8,  'ryanng',       'ryan@example.com',      '1988-12-01', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'M'),
+(9,  'lisamei',      'lisa@example.com',      '2002-08-22', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'F'),
+(10, 'tomkoh',       'tom@example.com',       '1991-01-10', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'M'),
+(11, 'nancylim',     'nancy@example.com',     '1996-05-25', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'F'),
+(12, 'kevinoh',      'kevin@example.com',     '1983-10-08', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'M'),
+(13, 'gracetan',     'grace@example.com',     '1999-03-17', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'F'),
+(14, 'bennylow',     'benny@example.com',     '1987-07-04', '$2b$10$X8lCjWasil4kP8dMOIAENegCsdcdS3ZG6GT.ctLYU8Shs9LT3RRUu', 2, 'M');
 
 SELECT setval('public.member_id_seq', 14, true);
 
@@ -152,3 +152,17 @@ INSERT INTO public.sale_order_item (id, sale_order_id, product_id, quantity) VAL
 
 SELECT setval('public.sale_order_item_id_seq', 51, true);
 
+-- ============================================
+-- SEED: review and comment (sample data)
+-- Run functions_&_stored_procedures.sql first, so every row is validated.
+-- ============================================
+CALL public.create_review(2, 1, 5, 'Keeps my water cool and does not leak.');
+CALL public.create_review(3, 2, 1, 'Lid broke after one week.');
+CALL public.create_review(2, 5, 4, 'Good grip for the gym.');
+CALL public.create_review(5, 4, 3, 'Small but handy.');
+
+CALL public.create_comment(3, 1, 'Does it fit in a car cup holder?');
+CALL public.create_comment(2, 1, 'Yes, it fits mine.', 1);
+CALL public.create_comment(3, 1, 'Thanks, ordering one.', 2);
+CALL public.create_comment(4, 1, 'Mine has held up well too.');
+CALL public.create_comment(2, 2, 'Did you contact the shop?');
