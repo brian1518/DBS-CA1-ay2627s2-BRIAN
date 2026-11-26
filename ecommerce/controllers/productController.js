@@ -1,4 +1,5 @@
 const productModel = require("../models/productModel");
+const handleError = require("../utils/handleError");
 
 const getAllProducts = async (req, res) => {
   try {
@@ -19,8 +20,7 @@ const getProductById = async (req, res) => {
     }
     res.json({ success: true, ...data });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false, message: "Server error." });
+    handleError(res, err);
   }
 };
 
