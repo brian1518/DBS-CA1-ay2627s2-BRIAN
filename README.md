@@ -62,7 +62,7 @@ All seeded accounts use the password `Password1!`.
 | Routine | Type |
 |---|---|
 | `create_review`, `update_review`, `delete_review` | Procedure |
-| `get_reviews`, `get_product_reviews` | Function |
+| `get_reviews`, `get_product_reviews`, `get_reviewable_products` | Function |
 | `create_comment`, `delete_comment` | Procedure |
 | `get_comments` | Function |
 | `get_sale_order_summary` | Function |

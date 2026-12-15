@@ -49,6 +49,19 @@ BEGIN
     VALUES (p_label, COALESCE(p_condition, FALSE), CASE WHEN p_condition THEN 'ok' ELSE 'condition false' END);
 END $$;
 
+-- ---------- get_reviewable_products ----------
+-- johnsmith has reviewed his first purchase of product 1 and his purchase of
+-- product 5, so product 1 (second purchase), 3, 11 and 17 remain.
+SELECT pg_temp.check('reviewable: completed and unreviewed purchases only',
+    (SELECT array_agg(product_id ORDER BY product_id) = ARRAY[1, 3, 11, 17]
+     FROM get_reviewable_products(2)));
+SELECT pg_temp.check('reviewable: packing and cancelled orders excluded',
+    NOT EXISTS (SELECT 1 FROM get_reviewable_products(4) WHERE product_id = 4)
+    AND NOT EXISTS (SELECT 1 FROM get_reviewable_products(6) WHERE product_id = 9));
+SELECT pg_temp.check('reviewable: member with no orders gets nothing',
+    (SELECT count(*) = 0 FROM get_reviewable_products(1)));
+SELECT pg_temp.expect_error('reviewable: unknown member', $q$SELECT * FROM get_reviewable_products(999)$q$, 'P0002');
+
 -- ---------- create_review ----------
 SELECT pg_temp.expect_error('create: unknown member', $q$CALL create_review(999, 1, 5, 'Nice')$q$, 'P0002');
 SELECT pg_temp.expect_error('create: unknown product', $q$CALL create_review(2, 999, 5, 'Nice')$q$, 'P0002');
@@ -68,6 +81,8 @@ SELECT pg_temp.check('create: text is trimmed',
 SELECT pg_temp.check('create: linked to the unreviewed purchase (order line 27)',
     EXISTS (SELECT 1 FROM review WHERE sale_order_item_id = 27 AND review_text = 'Still good'));
 SELECT pg_temp.expect_error('create: every purchase already reviewed', $q$CALL create_review(2, 1, 4, 'Again')$q$, '23505');
+SELECT pg_temp.check('reviewable: product 1 gone once fully reviewed',
+    NOT EXISTS (SELECT 1 FROM get_reviewable_products(2) WHERE product_id = 1));
 
 -- ---------- update_review ----------
 SELECT pg_temp.expect_error('update: unknown review', $q$CALL update_review(2, 999, 3, 'Ok')$q$, 'P0002');

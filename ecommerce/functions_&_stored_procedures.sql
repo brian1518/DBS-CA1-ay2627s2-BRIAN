@@ -180,6 +180,34 @@ BEGIN
 END;
 $$;
 
+-- Products the member can review now: bought in a completed order, with at
+-- least one such purchase not yet reviewed. Used to fill the create form.
+CREATE OR REPLACE FUNCTION public.get_reviewable_products(p_member_id INTEGER)
+RETURNS TABLE (
+    product_id INTEGER,
+    product_name VARCHAR,
+    unreviewed_purchases BIGINT
+)
+LANGUAGE plpgsql STABLE
+AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.member m WHERE m.id = p_member_id) THEN
+        RAISE EXCEPTION 'Member not found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    RETURN QUERY
+    SELECT p.id, p.name, count(*)
+    FROM public.sale_order so
+    JOIN public.sale_order_item soi ON soi.sale_order_id = so.id
+    JOIN public.product p ON p.id = soi.product_id
+    WHERE so.member_id = p_member_id
+      AND so.status = 'COMPLETED'
+      AND NOT EXISTS (SELECT 1 FROM public.review r WHERE r.sale_order_item_id = soi.id)
+    GROUP BY p.id, p.name
+    ORDER BY p.name;
+END;
+$$;
+
 -- All reviews of one product, for the single product page.
 CREATE OR REPLACE FUNCTION public.get_product_reviews(p_product_id INTEGER)
 RETURNS TABLE (
