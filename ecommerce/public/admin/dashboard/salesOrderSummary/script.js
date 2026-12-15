@@ -1,121 +1,148 @@
-// Basic instructions are provided to guide students.
-// Students are required to implement any additional code deem necessary
-// for their app to work.
-document.addEventListener("DOMContentLoaded", () => {
-  const token = localStorage.getItem("token");
-  const role = localStorage.getItem("role");
+// All filtering, sorting, grouping and totals come from get_sale_order_summary.
+// This script only reads the form and displays the result.
+const FILTER_IDS = {
+  startDate: "startDate",
+  endDate: "endDate",
+  productType: "productCategory",
+  gender: "genderFilter",
+  status: "statusFilter",
+  ageGroup: "ageGroup",
+  groupBy: "groupBy",
+  sortBy: "sortBy",
+  sortDir: "sortDir",
+  minTotal: "minTotal",
+  limit: "limit",
+};
 
-  // Redirect non-admins away
-  if (!token || parseInt(role) !== 1) {
+const money = (v) => (v === null ? "–" : `S$${Number(v).toFixed(2)}`);
+const date = (v) =>
+  new Date(v).toLocaleDateString("en-SG", { day: "2-digit", month: "short", year: "numeric" });
+const gender = (v) => ({ M: "Male", F: "Female" })[v] || "–";
+
+// Column = [heading, function that returns the cell text]
+const DETAIL_COLUMNS = [
+  ["Order ID", (r) => r.orderId],
+  ["Order Date", (r) => date(r.orderDatetime)],
+  ["Customer Name", (r) => r.customerName],
+  ["Gender", (r) => gender(r.gender)],
+  ["Age Group", (r) => r.ageGroup],
+  ["Product Name", (r) => r.productName],
+  ["Category", (r) => r.productType],
+  ["Qty", (r) => r.unitsSold],
+  ["Unit Price", (r) => money(r.unitPrice)],
+  ["Total Amount", (r) => money(r.totalAmount)],
+  ["Status", (r) => r.status],
+];
+
+const groupedColumns = (heading) => [
+  [heading, (r) => r.groupLabel],
+  ["Orders", (r) => r.orderCount],
+  ["Customers", (r) => r.customerCount],
+  ["Units Sold", (r) => r.unitsSold],
+  ["Total Sales", (r) => money(r.totalAmount)],
+  ["Avg Order Value", (r) => money(r.avgOrderValue)],
+  ["Latest Order", (r) => date(r.orderDatetime)],
+];
+
+let currentRows = [];
+let currentColumns = DETAIL_COLUMNS;
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (!requireLogin()) return;
+  if (Number(localStorage.getItem("role")) !== 1) {
     window.location.href = "/auth/login";
     return;
   }
-
-  const username = localStorage.getItem("username") || "Admin";
-  document.getElementById("navUsername").textContent = username;
-
-  // Set default date range: last 6 months to today
-  const today = new Date();
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(today.getMonth() - 6);
-
-  document.getElementById("endDate").value = formatDate(today);
-  document.getElementById("startDate").value = formatDate(sixMonthsAgo);
+  loadSummary();
 });
 
-function formatDate(date) {
-  return date.toISOString().split("T")[0];
-}
-
-// =============================================================
-// TODO: Implement this function to load the sales order summary
-// This function should:
-// 1. Read the filter values from the form
-// 2. Send a GET request to the API endpoint with the filters
-// 3. Display the results in the table 
-// 4. Update the stat cards with the summary data
-// =============================================================
 async function loadSummary() {
-// TODO: Students to implement this function  
+  const params = new URLSearchParams();
+  for (const [name, id] of Object.entries(FILTER_IDS)) {
+    const value = document.getElementById(id).value;
+    if (value) params.append(name, value);
+  }
+
+  try {
+    const { data } = await api(`/api/admin/dashboard/salesOrderSummary?${params}`);
+    document.getElementById("message").className = "message hidden";
+    const groupSelect = document.getElementById("groupBy");
+    currentColumns = groupSelect.value === "none"
+      ? DETAIL_COLUMNS
+      : groupedColumns(groupSelect.selectedOptions[0].text);
+    currentRows = data;
+    renderTable(data);
+    updateStatCards(data);
+  } catch (err) {
+    clearTable();
+    showText(err.message, "error");
+  }
 }
 
-// =============================================================
-// TODO: Implement this function to render the table
-// This function should:
-// 1. Accept an array of rows as a parameter
-// 2. Loop through the rows and generate HTML table rows
-// 3. Dispaly the rows in the table body
-// =============================================================
 function renderTable(rows) {
-// TODO: Students to implement this function
+  document.getElementById("summaryTableHead").innerHTML =
+    `<tr>${currentColumns.map(([heading]) => `<th>${escapeHtml(heading)}</th>`).join("")}</tr>`;
+  document.getElementById("resultCount").textContent =
+    `${rows.length} record${rows.length !== 1 ? "s" : ""} found`;
+
+  document.getElementById("summaryTableBody").innerHTML = rows.length
+    ? rows.map((row) =>
+        `<tr>${currentColumns.map(([, cell]) => `<td>${escapeHtml(cell(row) ?? "–")}</td>`).join("")}</tr>`
+      ).join("")
+    : `<tr><td colspan="${currentColumns.length}" class="table-placeholder">No records match your filters.</td></tr>`;
 }
 
-// =============================================================
-// TODO: Implement this function to update the stat cards
-// This function should:
-// 1. Accept an array of rows as a parameter
-// 2. Calculate the total orders, total revenue, total customers
-//    and average order value 
-// 3. Display the values in the stat cards
-// =============================================================
 function updateStatCards(rows) {
-// TODO: Students to implement this function
+  // Every row carries the same overall totals.
+  const totals = rows[0] || {
+    overallOrders: 0, overallRevenue: 0, overallCustomers: 0, overallAvgOrderValue: 0,
+  };
+  document.getElementById("statTotalOrders").textContent = totals.overallOrders;
+  document.getElementById("statTotalRevenue").textContent = money(totals.overallRevenue);
+  document.getElementById("statTotalCustomers").textContent = totals.overallCustomers;
+  document.getElementById("statAvgOrder").textContent = money(totals.overallAvgOrderValue);
 }
 
 function clearTable() {
-  const tbody = document.getElementById("summaryTableBody");
-  const countEl = document.getElementById("resultCount");
-  countEl.textContent = "No data loaded";
-  tbody.innerHTML = `
-    <tr>
-      <td colspan="10" class="table-placeholder">
-        <div class="placeholder-content">
-          <div class="placeholder-icon">📊</div>
-          <p>Use the filters above and click <strong>Search</strong> to load data.</p>
-        </div>
-      </td>
-    </tr>`;
-
-  // Reset stat cards
+  currentRows = [];
+  document.getElementById("resultCount").textContent = "No data loaded";
+  document.getElementById("summaryTableHead").innerHTML = "";
+  document.getElementById("summaryTableBody").innerHTML =
+    '<tr><td class="table-placeholder">Use the filters above and click Search to load data.</td></tr>';
   ["statTotalOrders", "statTotalRevenue", "statTotalCustomers", "statAvgOrder"]
-    .forEach((id) => {
-      document.getElementById(id).textContent = "–";
-    });
+    .forEach((id) => { document.getElementById(id).textContent = "–"; });
 }
 
 function resetFilters() {
-  const today = new Date();
-  const sixMonthsAgo = new Date();
-  sixMonthsAgo.setMonth(today.getMonth() - 6);
-
-  document.getElementById("startDate").value = formatDate(sixMonthsAgo);
-  document.getElementById("endDate").value = formatDate(today);
-  document.getElementById("productCategory").value = "";
-  document.getElementById("sortBy").value = "order_date";
-  document.getElementById("genderFilter").value = "";
-  document.getElementById("statusFilter").value = "";
-
-  clearTable();
+  for (const id of Object.values(FILTER_IDS)) {
+    const el = document.getElementById(id);
+    // Selects go back to their first option, inputs become empty.
+    if (el.tagName === "SELECT") el.selectedIndex = 0;
+    else el.value = "";
+  }
   document.getElementById("message").className = "message hidden";
+  loadSummary();
 }
 
-// =============================================================
-// TODO: Implement this function to export the table as CSV
-// This function should:
-// 1. Read the table rows from the HTML table
-// 2. Convert the rows to CSV format
-// 3. Trigger a file download
-// =============================================================
 function exportCSV() {
-// Optional: Students to implement this function 
-}
-
-function showMessage(el, msg, type) {
-  el.textContent = msg;
-  el.className = `message ${type}`;
-}
-
-function logout() {
-  localStorage.clear();
-  window.location.href = "/auth/login";
+  if (currentRows.length === 0) {
+    showText("No data to export. Please search first.", "error");
+    return;
+  }
+  const quote = (v) => {
+    let text = String(v ?? "");
+    // Stop spreadsheet programs treating user text as a formula.
+    if (/^[=+\-@]/.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const lines = [
+    currentColumns.map(([heading]) => quote(heading)),
+    ...currentRows.map((row) => currentColumns.map(([, cell]) => quote(cell(row)))),
+  ];
+  const blob = new Blob([lines.map((l) => l.join(",")).join("\r\n")], { type: "text/csv" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "sales_order_summary.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
 }

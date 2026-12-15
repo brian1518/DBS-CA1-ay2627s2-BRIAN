@@ -1,37 +1,136 @@
 let allProducts = [];
+const productId = new URLSearchParams(location.search).get("id");
 
 document.addEventListener("DOMContentLoaded", () => {
-  const username = localStorage.getItem("username") || "User";
-  document.getElementById("navUsername").textContent = username;
-
-  const token = localStorage.getItem("token");
-  if (!token) {
-    window.location.href = "/auth/login";
-    return;
+  if (!requireLogin()) return;
+  if (productId) {
+    document.getElementById("listView").classList.add("hidden");
+    document.getElementById("singleView").classList.remove("hidden");
+    document.getElementById("reviewList").addEventListener("click", onReviewClick);
+    loadSingleProduct();
+  } else {
+    loadProducts();
   }
-  loadProducts();
 });
 
-// =============================================================
-// TODO: Implement this function to create a comment
-// This function should:
-// 1. Read the review ID and comment text from the form
-// 2. Send a POST request to /api/comment/create
-// 3. Display a success or error message
-// =============================================================
-function createComment(reviewId) {
-  // TODO: Students to implement this function
+async function loadSingleProduct() {
+  try {
+    const { product: p } = await api(`/api/product/retrieve/${encodeURIComponent(productId)}`);
+    document.getElementById("productDetail").innerHTML = `
+      <div class="detail-card">
+        <h2>${escapeHtml(p.name)}</h2>
+        <p>${escapeHtml(p.description)}</p>
+        <p><strong>S$${parseFloat(p.unitPrice).toFixed(2)}</strong> · ${escapeHtml(p.productType)} · Made in ${escapeHtml(p.country)}</p>
+        <p>Manufactured on ${p.manufacturedOn ? formatDateTime(p.manufacturedOn) : "N/A"}</p>
+        <a class="btn-small" href="/review/create?productId=${p.id}">Write a Review</a>
+      </div>`;
+    await loadReviews();
+  } catch (err) {
+    showReviewMessage(err.message, "error");
+  }
 }
 
-// =============================================================
-// TODO: Implement this function to delete a comment
-// This function should:
-// 1. Read the comment ID from the form
-// 2. Send a DELETE request to /api/comment/delete
-// 3. Display a success or error message
-// =============================================================
-function deleteComment(commentId) {
-  // TODO: Students to implement this function
+// Reloads the reviews and every comment of this product.
+async function loadReviews() {
+  const id = encodeURIComponent(productId);
+  const [{ reviews }, { comments }] = await Promise.all([
+    api(`/api/product/retrieve/${id}`),
+    api(`/api/comment/retrieve?productId=${id}`),
+  ]);
+  const myId = Number(localStorage.getItem("memberId"));
+  const list = document.getElementById("reviewList");
+
+  if (reviews.length === 0) {
+    list.innerHTML = '<div class="detail-card">No reviews yet.</div>';
+    return;
+  }
+
+  list.innerHTML = reviews.map((r) => `
+    <div class="detail-card" data-review="${r.reviewId}">
+      <h3>Member Username: ${escapeHtml(r.memberUsername)}</h3>
+      <p>Rating: ${stars(r.rating)}</p>
+      <p class="user-text">Review Text: ${escapeHtml(r.reviewText)}</p>
+      <p>Last Updated: ${formatDateTime(r.updatedAt)}</p>
+      <div class="comments">
+        ${comments
+          .filter((c) => c.reviewId === r.reviewId)
+          .map((c) => commentHtml(c, r.memberId, myId))
+          .join("") || "<p>No comments yet.</p>"}
+        ${r.memberId === myId ? "" : commentForm("Add a comment")}
+      </div>
+    </div>`).join("");
+}
+
+// Comments arrive in tree order, so indenting by depth shows the hierarchy.
+function commentHtml(c, authorId, myId) {
+  const indent = Math.min(c.depth, 8) * 24;
+  if (c.isDeleted) {
+    return `<div class="comment" style="margin-left:${indent}px"><em>This comment was deleted.</em></div>`;
+  }
+  // The buttons mirror the rules; the database is what enforces them.
+  const canReply = !(myId === authorId && c.memberId === myId);
+  return `
+    <div class="comment" style="margin-left:${indent}px" data-comment="${c.commentId}">
+      <strong>${escapeHtml(c.memberUsername)}</strong>
+      ${c.memberId === authorId ? '<span class="author-badge">Author</span>' : ""}
+      <small>${formatDateTime(c.createdAt)}</small>
+      <p class="user-text">${escapeHtml(c.commentText)}</p>
+      ${canReply ? '<button class="link-button" data-action="reply">Reply</button>' : ""}
+      ${c.memberId === myId ? '<button class="link-button" data-action="delete">Delete</button>' : ""}
+    </div>`;
+}
+
+function commentForm(placeholder) {
+  return `
+    <div class="comment-form">
+      <textarea rows="2" placeholder="${placeholder}"></textarea>
+      <button class="btn-small" data-action="post">Post</button>
+    </div>`;
+}
+
+function onReviewClick(e) {
+  const action = e.target.dataset.action;
+  if (!action) return;
+  const reviewId = e.target.closest("[data-review]").dataset.review;
+  const comment = e.target.closest("[data-comment]");
+
+  if (action === "reply" && !comment.querySelector(".comment-form")) {
+    comment.insertAdjacentHTML("beforeend", commentForm("Write a reply"));
+  } else if (action === "delete") {
+    deleteComment(comment.dataset.comment);
+  } else if (action === "post") {
+    const text = e.target.closest(".comment-form").querySelector("textarea").value;
+    createComment(reviewId, text, comment ? comment.dataset.comment : null);
+  }
+}
+
+async function createComment(reviewId, commentText, parentCommentId) {
+  try {
+    const data = await api("/api/comment/create", "POST", { reviewId, commentText, parentCommentId });
+    await loadReviews();
+    showReviewMessage(data.message, "success");
+  } catch (err) {
+    showReviewMessage(err.message, "error");
+  }
+}
+
+async function deleteComment(commentId) {
+  if (!confirm("Delete this comment?")) return;
+  try {
+    const data = await api("/api/comment/delete", "DELETE", { commentId });
+    await loadReviews();
+    showReviewMessage(data.message, "success");
+  } catch (err) {
+    showReviewMessage(err.message, "error");
+  }
+}
+
+function showReviewMessage(text, type) {
+  const el = document.getElementById("reviewMessage");
+  el.textContent = text;
+  el.className = `message toast ${type}`;
+  clearTimeout(el.timer);
+  el.timer = setTimeout(() => el.classList.add("hidden"), 5000);
 }
 
 async function loadProducts() {
@@ -85,9 +184,8 @@ function renderProducts(products) {
             <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
             <span class="product-stock ${stockClass}">${stockLabel}</span>
           </div>
-          <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
-            ✍️ Write a Review
-          </button>
+          <a class="btn-review" href="/product/retrieve?id=${p.id}">💬 View Reviews</a>
+          <a class="btn-review" href="/review/create?productId=${p.id}">✍️ Write a Review</a>
         </div>
       </div>`;
   }).join("");
@@ -111,17 +209,6 @@ function filterProducts() {
   else if (sort === "name-asc") filtered.sort((a, b) => a.name.localeCompare(b.name));
 
   renderProducts(filtered);
-}
-
-function goToReview(productId, productName) {
-  localStorage.setItem("selectedProductId", productId);
-  localStorage.setItem("selectedProductName", decodeURIComponent(productName));
-  window.location.href = "/review/create";
-}
-
-function logout() {
-  localStorage.clear();
-  window.location.href = "/auth/login";
 }
 
 function showError(msg) {

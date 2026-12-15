@@ -30,8 +30,17 @@
     </div>
   </div>
 
+  <!-- Single product with its reviews and comments (/product/retrieve?id=1) -->
+  <main class="main-content hidden" id="singleView">
+    <a href="/product/retrieve" class="back-link">← All products</a>
+    <div id="productDetail"></div>
+    <h2 class="reviews-title">Reviews For This Product</h2>
+    <div id="reviewMessage" class="message hidden"></div>
+    <div id="reviewList"></div>
+  </main>
+
   <!-- Main Content -->
-  <main class="main-content">
+  <main class="main-content" id="listView">
 
     <!-- Search & Filter Bar -->
     <div class="filter-bar">
@@ -85,6 +94,7 @@
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1</p>
   </footer>
 
+  <script src="/common.js"></script>
   <script src="/product/retrieve/script.js"></script>
 </body>
 </html>

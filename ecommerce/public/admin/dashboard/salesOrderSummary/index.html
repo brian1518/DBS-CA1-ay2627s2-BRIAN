@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Admin Dashboard – HydroMax Shop</title>
-  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="/admin/dashboard/salesOrderSummary/style.css"/>
 </head>
 <body>
 
@@ -33,18 +33,6 @@
         <li class="sidebar-item active">
           <span class="sidebar-item-icon">📊</span>
           <span>Sales Order Summary</span>
-        </li>
-        <li class="sidebar-item">
-          <span class="sidebar-item-icon">📦</span>
-          <span>Products</span>
-        </li>
-        <li class="sidebar-item">
-          <span class="sidebar-item-icon">👥</span>
-          <span>Members</span>
-        </li>
-        <li class="sidebar-item">
-          <span class="sidebar-item-icon">🛒</span>
-          <span>Orders</span>
         </li>
       </ul>
     </aside>
@@ -147,15 +135,61 @@
             </select>
           </div>
 
-          <!-- Sort By -->
+          <div class="filter-group">
+            <label class="filter-label">Age Group</label>
+            <select id="ageGroup" class="filter-input">
+              <option value="">All Ages</option>
+              <option value="Under 25">Under 25</option>
+              <option value="25-34">25-34</option>
+              <option value="35-44">35-44</option>
+              <option value="45 and above">45 and above</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">Group By</label>
+            <select id="groupBy" class="filter-input">
+              <option value="none">None (order lines)</option>
+              <option value="product">Product</option>
+              <option value="product_type">Product Category</option>
+              <option value="member">Member</option>
+              <option value="gender">Gender</option>
+              <option value="age_group">Age Group</option>
+              <option value="month">Month</option>
+              <option value="status">Order Status</option>
+            </select>
+          </div>
+
           <div class="filter-group">
             <label class="filter-label">Sort By</label>
             <select id="sortBy" class="filter-input">
-              <option value="order_date">Order Date (Latest First)</option>
-              <option value="total_amount">Total Amount (Highest First)</option>
-              <option value="customer_name">Customer Name (A–Z)</option>
+              <option value="order_date">Order Date</option>
+              <option value="total_amount">Total Amount</option>
+              <option value="order_count">Number of Orders</option>
+              <option value="units_sold">Units Sold</option>
+              <option value="avg_order_value">Average Order Value</option>
+              <option value="customer_name">Customer Name</option>
               <option value="status">Status</option>
+              <option value="group_label">Group Name</option>
             </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">Sort Direction</label>
+            <select id="sortDir" class="filter-input">
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">Minimum Total (S$)</label>
+            <input type="number" id="minTotal" class="filter-input" min="0" step="0.01"/>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">Show Top</label>
+            <input type="number" id="limit" class="filter-input" min="1" step="1" placeholder="All"/>
           </div>
 
           <!-- Gender (bonus filter) -->
@@ -201,23 +235,10 @@
 
         <div class="table-wrapper">
           <table class="data-table" id="summaryTable">
-            <thead>
-              <tr>
-                <th>Order ID</th>
-                <th>Order Date</th>
-                <th>Customer Name</th>
-                <th>Gender</th>
-                <th>Product Name</th>
-                <th>Category</th>
-                <th>Qty</th>
-                <th>Unit Price</th>
-                <th>Total Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
+            <thead id="summaryTableHead"></thead>
             <tbody id="summaryTableBody">
               <tr>
-                <td colspan="10" class="table-placeholder">
+                <td colspan="1" class="table-placeholder">
                   <div class="placeholder-content">
                     <div class="placeholder-icon">📊</div>
                     <p>Use the filters above and click <strong>Search</strong> to load data.</p>
@@ -236,6 +257,7 @@
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1 · Admin Panel</p>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="/common.js"></script>
+  <script src="/admin/dashboard/salesOrderSummary/script.js"></script>
 </body>
 </html>
