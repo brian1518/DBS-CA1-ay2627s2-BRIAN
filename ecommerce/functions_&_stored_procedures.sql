@@ -209,6 +209,9 @@ END;
 $$;
 
 -- All reviews of one product, for the single product page.
+-- comment_count counts the comments still shown (deleted ones are left out).
+-- Dropped first because comment_count was added to the result later.
+DROP FUNCTION IF EXISTS public.get_product_reviews(INTEGER);
 CREATE OR REPLACE FUNCTION public.get_product_reviews(p_product_id INTEGER)
 RETURNS TABLE (
     review_id INTEGER,
@@ -216,7 +219,8 @@ RETURNS TABLE (
     member_username VARCHAR,
     rating SMALLINT,
     review_text VARCHAR,
-    updated_at TIMESTAMPTZ
+    updated_at TIMESTAMPTZ,
+    comment_count BIGINT
 )
 LANGUAGE plpgsql STABLE
 AS $$
@@ -226,7 +230,8 @@ BEGIN
     END IF;
 
     RETURN QUERY
-    SELECT r.id, m.id, m.username, r.rating, r.review_text, r.updated_at
+    SELECT r.id, m.id, m.username, r.rating, r.review_text, r.updated_at,
+           (SELECT count(*) FROM public.comment c WHERE c.review_id = r.id AND NOT c.is_deleted)
     FROM public.review r
     JOIN public.sale_order_item soi ON soi.id = r.sale_order_item_id
     JOIN public.sale_order so ON so.id = soi.sale_order_id

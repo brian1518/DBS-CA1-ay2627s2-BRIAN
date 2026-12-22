@@ -87,6 +87,13 @@ SELECT pg_temp.check('get: review with no comments returns nothing', (SELECT cou
 SELECT pg_temp.expect_error('get: no review or product given', $q$SELECT * FROM get_comments()$q$, '22023');
 SELECT pg_temp.expect_error('get: unknown review', $q$SELECT * FROM get_comments(999)$q$, 'P0002');
 SELECT pg_temp.expect_error('get: unknown product', $q$SELECT * FROM get_comments(p_product_id => 999)$q$, 'P0002');
+SELECT pg_temp.check('count: review 1 shows 6 comments on the product page',
+    (SELECT comment_count = 6 FROM get_product_reviews(1) WHERE review_id = 1));
+SELECT pg_temp.check('count: every review''s count matches the comment table',
+    NOT EXISTS (SELECT 1 FROM review r JOIN sale_order_item soi ON soi.id = r.sale_order_item_id
+                CROSS JOIN LATERAL get_product_reviews(soi.product_id) g
+                WHERE g.review_id = r.id
+                  AND g.comment_count <> (SELECT count(*) FROM comment c WHERE c.review_id = r.id)));
 
 -- ---------- delete_comment ----------
 SELECT pg_temp.expect_error('delete: unknown comment', $q$CALL delete_comment(3, 999)$q$, 'P0002');
@@ -97,6 +104,8 @@ SELECT pg_temp.expect_ok('delete: comment with replies', $q$CALL delete_comment(
 SELECT pg_temp.check('delete: placeholder kept with no text',
     EXISTS (SELECT 1 FROM comment WHERE id = 1 AND is_deleted AND comment_text IS NULL));
 SELECT pg_temp.check('delete: replies still shown', (SELECT count(*) = 6 FROM get_comments(1)));
+SELECT pg_temp.check('count: deleted placeholder not counted',
+    (SELECT comment_count = 5 FROM get_product_reviews(1) WHERE review_id = 1));
 SELECT pg_temp.expect_error('delete: already deleted', $q$CALL delete_comment(3, 1)$q$, 'P0002');
 SELECT pg_temp.expect_error('delete: cannot reply to a deleted comment', $q$CALL create_comment(4, 1, 'Hi', 1)$q$, '22023');
 

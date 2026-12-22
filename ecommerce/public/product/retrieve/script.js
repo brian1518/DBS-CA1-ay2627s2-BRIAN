@@ -52,6 +52,7 @@ async function loadReviews() {
       <p>Rating: ${stars(r.rating)}</p>
       <p class="user-text">Review Text: ${escapeHtml(r.reviewText)}</p>
       <p>Last Updated: ${formatDateTime(r.updatedAt)}</p>
+      <p class="comment-count">💬 ${r.commentCount} comment${Number(r.commentCount) !== 1 ? "s" : ""}</p>
       <div class="comments">
         ${comments
           .filter((c) => c.reviewId === r.reviewId)
