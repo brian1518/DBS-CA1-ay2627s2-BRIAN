@@ -487,3 +487,7 @@ body {
   .filter-grid { grid-template-columns: 1fr; }
   .dashboard-main { padding: 16px; }
 }
+/* Chart of grouped results */
+.chart-panel { margin-bottom: 20px; }
+.chart-metric { width: auto; }
+.chart-wrapper { position: relative; padding: 16px 20px 20px; }

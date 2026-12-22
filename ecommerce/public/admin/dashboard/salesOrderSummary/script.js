@@ -48,6 +48,7 @@ const groupedColumns = (heading) => [
 
 let currentRows = [];
 let currentColumns = DETAIL_COLUMNS;
+let chart = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   if (!requireLogin()) return;
@@ -87,6 +88,7 @@ async function loadSummary() {
       : groupedColumns(groupSelect.selectedOptions[0].text);
     currentRows = data;
     renderTable(data);
+    renderChart();
     updateStatCards(data);
   } catch (err) {
     clearTable();
@@ -107,6 +109,65 @@ function renderTable(rows) {
     : `<tr><td colspan="${currentColumns.length}" class="table-placeholder">No records match your filters.</td></tr>`;
 }
 
+// Draws one bar per group, in the same order as the table. Only shown when
+// the results are grouped, because single order lines make too many bars.
+function renderChart() {
+  const panel = document.getElementById("chartPanel");
+  const groupSelect = document.getElementById("groupBy");
+  if (chart) {
+    chart.destroy();
+    chart = null;
+  }
+  if (groupSelect.value === "none" || currentRows.length === 0 || typeof Chart === "undefined") {
+    panel.classList.add("hidden");
+    return;
+  }
+  panel.classList.remove("hidden");
+
+  const metricSelect = document.getElementById("chartMetric");
+  const metric = metricSelect.value;
+  const isMoney = metric === "totalAmount" || metric === "avgOrderValue";
+  const metricName = metricSelect.selectedOptions[0].text;
+  const format = (v) => (isMoney ? money(v) : Number(v).toLocaleString("en-SG"));
+  document.getElementById("chartTitle").textContent =
+    `📊 ${metricName} by ${groupSelect.selectedOptions[0].text}`;
+
+  // Horizontal bars keep long names readable. Height grows with the number of groups.
+  document.getElementById("chartWrapper").style.height = `${Math.max(160, currentRows.length * 34 + 60)}px`;
+  chart = new Chart(document.getElementById("summaryChart"), {
+    type: "bar",
+    data: {
+      labels: currentRows.map((r) => r.groupLabel ?? "–"),
+      datasets: [{
+        label: metricName,
+        data: currentRows.map((r) => (r[metric] === null ? 0 : Number(r[metric]))),
+        backgroundColor: "#1b6ca8",
+        hoverBackgroundColor: "#145282",
+        borderRadius: 4,
+        borderSkipped: "start",
+        maxBarThickness: 22,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (ctx) => `${metricName}: ${format(ctx.raw)}` } },
+      },
+      scales: {
+        x: {
+          beginAtZero: true,
+          grid: { color: "#eef1f5" },
+          border: { display: false },
+          ticks: { color: "#6b7280", callback: (v) => format(v) },
+        },
+        y: { grid: { display: false }, ticks: { color: "#1a1a2e" } },
+      },
+    },
+  });
+}
+
 function updateStatCards(rows) {
   // Every row carries the same overall totals.
   const totals = rows[0] || {
@@ -120,6 +181,7 @@ function updateStatCards(rows) {
 
 function clearTable() {
   currentRows = [];
+  renderChart();
   document.getElementById("resultCount").textContent = "No data loaded";
   document.getElementById("summaryTableHead").innerHTML = "";
   document.getElementById("summaryTableBody").innerHTML =

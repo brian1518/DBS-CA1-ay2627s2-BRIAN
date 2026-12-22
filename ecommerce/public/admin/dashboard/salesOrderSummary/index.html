@@ -234,6 +234,22 @@
       <!-- Message -->
       <div id="message" class="message hidden"></div>
 
+      <!-- Chart of grouped results (hidden when results are not grouped) -->
+      <div class="table-panel chart-panel hidden" id="chartPanel">
+        <div class="table-panel-header">
+          <h2 class="table-panel-title" id="chartTitle">📊 Chart</h2>
+          <select id="chartMetric" class="filter-input chart-metric" onchange="renderChart()">
+            <option value="totalAmount">Total Sales (S$)</option>
+            <option value="orderCount">Orders</option>
+            <option value="unitsSold">Units Sold</option>
+            <option value="avgOrderValue">Avg Order Value (S$)</option>
+          </select>
+        </div>
+        <div class="chart-wrapper" id="chartWrapper">
+          <canvas id="summaryChart" aria-label="Chart of the grouped results shown in the table below" role="img"></canvas>
+        </div>
+      </div>
+
       <!-- Results Table -->
       <div class="table-panel">
         <div class="table-panel-header">
@@ -265,6 +281,7 @@
     <p>© 2025 HydroMax Shop · ST0525 Database Systems CA1 · Admin Panel</p>
   </footer>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="/common.js"></script>
   <script src="/admin/dashboard/salesOrderSummary/script.js"></script>
 </body>
