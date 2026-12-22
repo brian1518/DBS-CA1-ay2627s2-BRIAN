@@ -49,7 +49,7 @@ END $$;
 -- Revenue worked out directly from the tables, to compare against.
 CREATE TEMP VIEW expected_line AS
 SELECT so.id AS order_id, so.order_datetime, so.status, m.gender,
-       p.product_type, soi.quantity, soi.quantity * p.unit_price AS amount
+       p.product_type, p.country, soi.quantity, soi.quantity * p.unit_price AS amount
 FROM sale_order so
 JOIN member m ON m.id = so.member_id
 JOIN sale_order_item soi ON soi.sale_order_id = so.id
@@ -75,6 +75,13 @@ SELECT pg_temp.check('filter: start and end date are both inclusive',
     (SELECT count(*) = 2 FROM get_sale_order_summary('2025-01-05', '2025-01-05')));
 SELECT pg_temp.check('filter: no matching orders returns nothing',
     (SELECT count(*) = 0 FROM get_sale_order_summary('2030-01-01')));
+SELECT pg_temp.check('filter: country keeps only products made there',
+    (SELECT count(*) = (SELECT count(*) FROM expected_line WHERE country = 'Japan')
+     FROM get_sale_order_summary(p_country => 'Japan')));
+SELECT pg_temp.check('grouping: one row per country, totals match the tables',
+    (SELECT count(*) = (SELECT count(DISTINCT country) FROM expected_line)
+            AND sum(total_amount) = (SELECT sum(amount) FROM expected_line WHERE status <> 'CANCELLED')
+     FROM get_sale_order_summary(p_group_by => 'country')));
 
 -- ---------- 5 combined cases ----------
 
@@ -122,7 +129,8 @@ SELECT pg_temp.check('combined 5: cancelled, by status, orders counted but no sa
 -- ---------- invalid input ----------
 SELECT pg_temp.expect_error('invalid: start after end',
     $q$SELECT * FROM get_sale_order_summary('2025-02-01', '2025-01-01')$q$, '22023');
-SELECT pg_temp.expect_error('invalid: group by', $q$SELECT * FROM get_sale_order_summary(p_group_by => 'country')$q$, '22023');
+SELECT pg_temp.expect_error('invalid: group by', $q$SELECT * FROM get_sale_order_summary(p_group_by => 'city')$q$, '22023');
+SELECT pg_temp.expect_error('invalid: country with no products', $q$SELECT * FROM get_sale_order_summary(p_country => 'Atlantis')$q$, '22023');
 SELECT pg_temp.expect_error('invalid: sort by (SQL injection attempt)',
     $q$SELECT * FROM get_sale_order_summary(p_sort_by => 'id; DROP TABLE member')$q$, '22023');
 SELECT pg_temp.expect_error('invalid: sort direction', $q$SELECT * FROM get_sale_order_summary(p_sort_dir => 'up')$q$, '22023');

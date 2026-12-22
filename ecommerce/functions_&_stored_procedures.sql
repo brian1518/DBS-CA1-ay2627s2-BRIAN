@@ -450,6 +450,10 @@ $$;
 -- Filters apply first, then grouping, then the minimum total, sorting and
 -- limit. The overall_* columns summarise all filtered order lines.
 -- Sales figures exclude CANCELLED orders.
+-- p_country (where the product is made) was added later. The old version
+-- without it is dropped so the two cannot clash.
+DROP FUNCTION IF EXISTS public.get_sale_order_summary(
+    DATE, DATE, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, INTEGER);
 CREATE OR REPLACE FUNCTION public.get_sale_order_summary(
     p_start_date DATE DEFAULT NULL,
     p_end_date DATE DEFAULT NULL,
@@ -461,7 +465,8 @@ CREATE OR REPLACE FUNCTION public.get_sale_order_summary(
     p_sort_by TEXT DEFAULT 'order_date',
     p_sort_dir TEXT DEFAULT 'desc',
     p_min_total NUMERIC DEFAULT NULL,
-    p_limit INTEGER DEFAULT NULL
+    p_limit INTEGER DEFAULT NULL,
+    p_country TEXT DEFAULT NULL
 )
 RETURNS TABLE (
     group_label TEXT,
@@ -495,7 +500,7 @@ BEGIN
     IF p_start_date > p_end_date THEN
         RAISE EXCEPTION 'Start date cannot be after end date.' USING ERRCODE = '22023';
     END IF;
-    IF v_group NOT IN ('none', 'product', 'product_type', 'member', 'gender', 'age_group', 'month', 'status') THEN
+    IF v_group NOT IN ('none', 'product', 'product_type', 'country', 'member', 'gender', 'age_group', 'month', 'status') THEN
         RAISE EXCEPTION 'Invalid group by option: %', p_group_by USING ERRCODE = '22023';
     END IF;
     IF v_sort NOT IN ('order_date', 'total_amount', 'order_count', 'units_sold',
@@ -514,6 +519,10 @@ BEGIN
     IF NULLIF(p_age_group, '') IS NOT NULL
        AND p_age_group NOT IN ('Under 25', '25-34', '35-44', '45 and above') THEN
         RAISE EXCEPTION 'Invalid age group: %', p_age_group USING ERRCODE = '22023';
+    END IF;
+    IF NULLIF(p_country, '') IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM public.product p WHERE p.country = p_country) THEN
+        RAISE EXCEPTION 'Invalid country: %', p_country USING ERRCODE = '22023';
     END IF;
     IF p_min_total < 0 THEN
         RAISE EXCEPTION 'Minimum total cannot be negative.' USING ERRCODE = '22023';
@@ -534,6 +543,7 @@ BEGIN
                p.id AS product_id,
                p.name::TEXT AS product_name,
                p.product_type::TEXT AS product_type,
+               p.country::TEXT AS country,
                p.unit_price,
                soi.id AS item_id,
                soi.quantity,
@@ -556,12 +566,14 @@ BEGIN
           AND (NULLIF(p_gender, '') IS NULL OR m.gender = p_gender)
           AND (NULLIF(p_status, '') IS NULL OR so.status = p_status)
           AND (NULLIF(p_age_group, '') IS NULL OR a.age_group = p_age_group)
+          AND (NULLIF(p_country, '') IS NULL OR p.country = p_country)
     ),
     keyed AS (
         SELECT b.*,
                CASE v_group
                    WHEN 'product' THEN b.product_id::TEXT
                    WHEN 'product_type' THEN b.product_type
+                   WHEN 'country' THEN b.country
                    WHEN 'member' THEN b.member_id::TEXT
                    WHEN 'gender' THEN b.gender
                    WHEN 'age_group' THEN b.age_group
@@ -572,6 +584,7 @@ BEGIN
                CASE v_group
                    WHEN 'product' THEN b.product_name
                    WHEN 'product_type' THEN b.product_type
+                   WHEN 'country' THEN b.country
                    WHEN 'member' THEN b.username
                    WHEN 'gender' THEN CASE b.gender WHEN 'M' THEN 'Male' WHEN 'F' THEN 'Female' ELSE b.gender END
                    WHEN 'age_group' THEN b.age_group

@@ -4,7 +4,7 @@ const value = require("../utils/value");
 
 const FILTERS = [
   "startDate", "endDate", "productType", "gender", "status", "ageGroup",
-  "groupBy", "sortBy", "sortDir", "minTotal", "limit",
+  "groupBy", "sortBy", "sortDir", "minTotal", "limit", "country",
 ];
 
 // All filtering, sorting, grouping and validation happens in the database.

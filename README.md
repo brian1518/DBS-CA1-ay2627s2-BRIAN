@@ -63,6 +63,7 @@ All seeded accounts use the password `Password1!`.
 |---|---|
 | `create_review`, `update_review`, `delete_review` | Procedure |
 | `get_reviews`, `get_product_reviews`, `get_reviewable_products` | Function |
+| `get_products` (average rating and review count) | Function |
 | `create_comment`, `delete_comment` | Procedure |
 | `get_comments` | Function |
 | `get_sale_order_summary` | Function |
@@ -74,6 +75,7 @@ CALL create_review(2, 3, 5, 'Great bottle');
 SELECT * FROM get_reviews(2);
 SELECT * FROM get_comments(p_review_id => 1);
 SELECT * FROM get_sale_order_summary(p_group_by => 'product', p_sort_by => 'units_sold', p_limit => 5);
+SELECT * FROM get_sale_order_summary(p_country => 'Japan', p_group_by => 'month');
 ```
 
 ## Design rules and assumptions
