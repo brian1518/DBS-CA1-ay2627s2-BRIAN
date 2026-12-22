@@ -236,6 +236,45 @@ BEGIN
 END;
 $$;
 
+-- Products with their average rating (1 decimal place) and number of reviews.
+-- Returns every product, or one product when p_product_id is given.
+-- Products without reviews have a NULL average and a count of 0.
+CREATE OR REPLACE FUNCTION public.get_products(p_product_id INTEGER DEFAULT NULL)
+RETURNS TABLE (
+    id INTEGER,
+    name VARCHAR,
+    description TEXT,
+    unit_price NUMERIC,
+    stock_quantity NUMERIC,
+    country VARCHAR,
+    product_type VARCHAR,
+    image_url VARCHAR,
+    manufactured_on TIMESTAMP,
+    avg_rating NUMERIC,
+    review_count BIGINT
+)
+LANGUAGE plpgsql STABLE
+AS $$
+BEGIN
+    IF p_product_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM public.product p WHERE p.id = p_product_id) THEN
+        RAISE EXCEPTION 'Product not found.' USING ERRCODE = 'P0002';
+    END IF;
+
+    RETURN QUERY
+    SELECT p.id, p.name, p.description, p.unit_price, p.stock_quantity, p.country,
+           p.product_type, p.image_url, p.manufactured_on,
+           round(avg(r.rating), 1),
+           count(r.id)
+    FROM public.product p
+    LEFT JOIN public.sale_order_item soi ON soi.product_id = p.id
+    LEFT JOIN public.review r ON r.sale_order_item_id = soi.id
+    WHERE p_product_id IS NULL OR p.id = p_product_id
+    GROUP BY p.id
+    ORDER BY p.id;
+END;
+$$;
+
 -- ============================================================
 -- COMMENT
 -- ============================================================

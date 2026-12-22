@@ -62,6 +62,24 @@ SELECT pg_temp.check('reviewable: member with no orders gets nothing',
     (SELECT count(*) = 0 FROM get_reviewable_products(1)));
 SELECT pg_temp.expect_error('reviewable: unknown member', $q$SELECT * FROM get_reviewable_products(999)$q$, 'P0002');
 
+-- ---------- get_products (average rating and review count) ----------
+SELECT pg_temp.check('products: one row per product',
+    (SELECT count(*) FROM get_products()) = (SELECT count(*) FROM product));
+SELECT pg_temp.check('products: average and count match the review table',
+    NOT EXISTS (
+        SELECT 1
+        FROM get_products() g
+        LEFT JOIN (SELECT soi.product_id, round(avg(r.rating), 1) AS avg_rating, count(*) AS n
+                   FROM review r JOIN sale_order_item soi ON soi.id = r.sale_order_item_id
+                   GROUP BY soi.product_id) x ON x.product_id = g.id
+        WHERE g.review_count <> COALESCE(x.n, 0)
+           OR g.avg_rating IS DISTINCT FROM x.avg_rating));
+SELECT pg_temp.check('products: no reviews means NULL average and 0 count',
+    (SELECT avg_rating IS NULL AND review_count = 0 FROM get_products(3)));
+SELECT pg_temp.check('products: one product when an ID is given',
+    (SELECT count(*) = 1 AND min(id) = 1 FROM get_products(1)));
+SELECT pg_temp.expect_error('products: unknown product', $q$SELECT * FROM get_products(999)$q$, 'P0002');
+
 -- ---------- create_review ----------
 SELECT pg_temp.expect_error('create: unknown member', $q$CALL create_review(999, 1, 5, 'Nice')$q$, 'P0002');
 SELECT pg_temp.expect_error('create: unknown product', $q$CALL create_review(2, 999, 5, 'Nice')$q$, 'P0002');
@@ -83,6 +101,10 @@ SELECT pg_temp.check('create: linked to the unreviewed purchase (order line 27)'
 SELECT pg_temp.expect_error('create: every purchase already reviewed', $q$CALL create_review(2, 1, 4, 'Again')$q$, '23505');
 SELECT pg_temp.check('reviewable: product 1 gone once fully reviewed',
     NOT EXISTS (SELECT 1 FROM get_reviewable_products(2) WHERE product_id = 1));
+SELECT pg_temp.check('products: new review counted in the average',
+    (SELECT review_count = 2 AND avg_rating = round((SELECT avg(r.rating) FROM review r
+                JOIN sale_order_item soi ON soi.id = r.sale_order_item_id WHERE soi.product_id = 1), 1)
+     FROM get_products(1)));
 
 -- ---------- update_review ----------
 SELECT pg_temp.expect_error('update: unknown review', $q$CALL update_review(2, 999, 3, 'Ok')$q$, 'P0002');
