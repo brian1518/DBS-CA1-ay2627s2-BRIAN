@@ -337,3 +337,4 @@ a.btn-review { display: block; text-align: center; text-decoration: none; margin
 .message.toast { position: fixed; right: 20px; bottom: 20px; z-index: 200; max-width: 360px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
 .message.success { background: #d4edda; color: #155724; }
 .hidden { display: none !important; }
+.product-rating { font-size: 0.85rem; color: #b7791f; font-weight: 600; margin-bottom: 6px; }

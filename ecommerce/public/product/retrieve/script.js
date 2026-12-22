@@ -19,6 +19,7 @@ async function loadSingleProduct() {
     document.getElementById("productDetail").innerHTML = `
       <div class="detail-card">
         <h2>${escapeHtml(p.name)}</h2>
+        <p class="product-rating">${ratingSummary(p)}</p>
         <p>${escapeHtml(p.description)}</p>
         <p><strong>S$${parseFloat(p.unitPrice).toFixed(2)}</strong> · ${escapeHtml(p.productType)} · Made in ${escapeHtml(p.country)}</p>
         <p>Manufactured on ${p.manufacturedOn ? formatDateTime(p.manufacturedOn) : "N/A"}</p>
@@ -174,12 +175,13 @@ function renderProducts(products) {
       <div class="product-card">
         <div class="product-image-wrapper">
           <div class="product-image-placeholder">🍶</div>
-          <span class="product-type-badge">${p.productType || "Bottle"}</span>
+          <span class="product-type-badge">${escapeHtml(p.productType || "Bottle")}</span>
         </div>
         <div class="product-body">
-          <div class="product-name">${p.name}</div>
-          <div class="product-description">${p.description || "No description available."}</div>
-          <div class="product-country">🌏 Made in ${p.country || "N/A"}</div>
+          <div class="product-name">${escapeHtml(p.name)}</div>
+          <div class="product-rating">${ratingSummary(p)}</div>
+          <div class="product-description">${escapeHtml(p.description || "No description available.")}</div>
+          <div class="product-country">🌏 Made in ${escapeHtml(p.country || "N/A")}</div>
           <div class="product-meta">
             <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
             <span class="product-stock ${stockClass}">${stockLabel}</span>
@@ -189,6 +191,13 @@ function renderProducts(products) {
         </div>
       </div>`;
   }).join("");
+}
+
+// Average rating and review count come from get_products.
+function ratingSummary(p) {
+  const count = Number(p.reviewCount);
+  if (count === 0) return "No reviews yet";
+  return `⭐ ${Number(p.avgRating).toFixed(1)} / 5 · ${count} review${count !== 1 ? "s" : ""}`;
 }
 
 function filterProducts() {
@@ -207,6 +216,8 @@ function filterProducts() {
   if (sort === "price-asc") filtered.sort((a, b) => a.unitPrice - b.unitPrice);
   else if (sort === "price-desc") filtered.sort((a, b) => b.unitPrice - a.unitPrice);
   else if (sort === "name-asc") filtered.sort((a, b) => a.name.localeCompare(b.name));
+  // Products without reviews go last.
+  else if (sort === "rating-desc") filtered.sort((a, b) => (b.avgRating ?? 0) - (a.avgRating ?? 0));
 
   renderProducts(filtered);
 }
