@@ -1,28 +1,53 @@
 document.addEventListener("DOMContentLoaded", () => {
   if (!requireLogin()) return;
 
-  // Filled in when the member clicks "Write a Review" on a product.
-  const params = new URLSearchParams(location.search);
-  const productId = params.get("productId");
-  if (productId) {
-    document.getElementById("productId").value = productId;
-    api(`/api/product/retrieve/${encodeURIComponent(productId)}`)
-      .then(({ product }) => {
-        document.getElementById("heading").textContent = `Create Review for ${product.name}`;
-      })
-      .catch((err) => showText(err.message, "error"));
+  // Set when the member clicks "Write a Review" on a product.
+  const wantedId = new URLSearchParams(location.search).get("productId");
+  const select = document.getElementById("productId");
+
+  // Fills the dropdown with products the member bought and has not reviewed yet.
+  async function loadProducts(selectedId) {
+    try {
+      const { products } = await api("/api/review/reviewable");
+      if (products.length === 0) {
+        select.innerHTML = '<option value="">No purchases left to review</option>';
+        return products;
+      }
+      select.innerHTML = '<option value="">Select a product</option>' + products.map((p) => `
+        <option value="${p.productId}">
+          ${escapeHtml(p.productName)}${p.unreviewedPurchases > 1 ? ` (${p.unreviewedPurchases} purchases to review)` : ""}
+        </option>`).join("");
+      if (selectedId) select.value = selectedId;
+      return products;
+    } catch (err) {
+      select.innerHTML = '<option value="">Could not load products</option>';
+      showText(err.message, "error");
+      return [];
+    }
   }
+
+  loadProducts(wantedId).then((products) => {
+    if (!wantedId) return;
+    const match = products.find((p) => String(p.productId) === wantedId);
+    if (match) {
+      document.getElementById("heading").textContent = `Create Review for ${match.productName}`;
+    } else {
+      showText("You have no completed purchase of this product left to review.", "error");
+    }
+  });
 
   document.getElementById("reviewForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
       const data = await api("/api/review/create", "POST", {
-        productId: document.getElementById("productId").value,
+        productId: select.value,
         rating: document.getElementById("rating").value,
         reviewText: document.getElementById("reviewText").value,
       });
-      showText(data.message, "success");
       e.target.reset();
+      document.getElementById("heading").textContent = "Create Review";
+      await loadProducts();
+      showText(data.message, "success");
     } catch (err) {
       showText(err.message, "error");
     }

@@ -43,4 +43,14 @@ const getReviews = async (req, res) => {
   }
 };
 
-module.exports = { createReview, updateReview, deleteReview, getReviews };
+// Products the member has bought and not yet reviewed, for the create form.
+const getReviewableProducts = async (req, res) => {
+  try {
+    const products = await reviewModel.getReviewableProducts(req.user.id);
+    res.json({ success: true, products });
+  } catch (err) {
+    handleError(res, err);
+  }
+};
+
+module.exports = { createReview, updateReview, deleteReview, getReviews, getReviewableProducts };
