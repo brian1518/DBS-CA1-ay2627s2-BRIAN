@@ -87,3 +87,6 @@ SELECT * FROM get_sale_order_summary(p_country => 'Japan', p_group_by => 'month'
 - Deleting a comment that has replies leaves a "deleted" placeholder, so other members' replies are kept.
 - Deleting a review deletes all of its comments.
 - Dashboard sales figures exclude cancelled orders. Age groups use the member's current age. Revenue uses the product's current unit price, because order lines do not store a price.
+- The dashboard country filter means the country where the product is made. The member table has no country.
+- The dashboard chart loads Chart.js from a CDN, so it needs an internet connection. The table works without it.
+- The average rating on product cards is rounded to 1 decimal place. Comment counts leave out deleted placeholders.

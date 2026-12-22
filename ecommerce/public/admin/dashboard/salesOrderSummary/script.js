@@ -160,7 +160,8 @@ function renderChart() {
           beginAtZero: true,
           grid: { color: "#eef1f5" },
           border: { display: false },
-          ticks: { color: "#6b7280", callback: (v) => format(v) },
+          // Axis labels in whole numbers; the tooltip shows the exact value.
+          ticks: { color: "#6b7280", callback: (v) => `${isMoney ? "S$" : ""}${Number(v).toLocaleString("en-SG")}` },
         },
         y: { grid: { display: false }, ticks: { color: "#1a1a2e" } },
       },
