@@ -450,10 +450,12 @@ $$;
 -- Filters apply first, then grouping, then the minimum total, sorting and
 -- limit. The overall_* columns summarise all filtered order lines.
 -- Sales figures exclude CANCELLED orders.
--- p_country (where the product is made) was added later. The old version
--- without it is dropped so the two cannot clash.
+-- p_country (where the product is made) and the country column were added
+-- later. Older versions are dropped so running this file again still works.
 DROP FUNCTION IF EXISTS public.get_sale_order_summary(
     DATE, DATE, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, INTEGER);
+DROP FUNCTION IF EXISTS public.get_sale_order_summary(
+    DATE, DATE, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, INTEGER, TEXT);
 CREATE OR REPLACE FUNCTION public.get_sale_order_summary(
     p_start_date DATE DEFAULT NULL,
     p_end_date DATE DEFAULT NULL,
@@ -477,6 +479,7 @@ RETURNS TABLE (
     age_group TEXT,
     product_name TEXT,
     product_type TEXT,
+    country TEXT,
     status TEXT,
     unit_price NUMERIC,
     order_count BIGINT,
@@ -603,6 +606,7 @@ BEGIN
                CASE WHEN v_group IN ('none', 'member') THEN min(k.age_group) END AS age_group,
                CASE WHEN v_group IN ('none', 'product') THEN min(k.product_name) END AS product_name,
                CASE WHEN v_group IN ('none', 'product') THEN min(k.product_type) END AS product_type,
+               CASE WHEN v_group IN ('none', 'product', 'country') THEN min(k.country) END AS country,
                CASE WHEN v_group = 'none' THEN min(k.status) END AS status,
                CASE WHEN v_group IN ('none', 'product') THEN min(k.unit_price) END AS unit_price,
                count(DISTINCT k.order_id) AS order_count,
@@ -630,7 +634,7 @@ BEGIN
         FROM base b
     )
     SELECT g.label, g.order_id, g.order_datetime, g.customer_name, g.gender, g.age_group,
-           g.product_name, g.product_type, g.status, g.unit_price,
+           g.product_name, g.product_type, g.country, g.status, g.unit_price,
            g.order_count, g.customer_count, g.units_sold, g.total_amount, g.avg_order_value,
            o.orders, o.revenue, o.customers, o.avg_value
     FROM grouped g

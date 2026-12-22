@@ -7,6 +7,7 @@ const FILTER_IDS = {
   gender: "genderFilter",
   status: "statusFilter",
   ageGroup: "ageGroup",
+  country: "countryFilter",
   groupBy: "groupBy",
   sortBy: "sortBy",
   sortDir: "sortDir",
@@ -28,6 +29,7 @@ const DETAIL_COLUMNS = [
   ["Age Group", (r) => r.ageGroup],
   ["Product Name", (r) => r.productName],
   ["Category", (r) => r.productType],
+  ["Country", (r) => r.country],
   ["Qty", (r) => r.unitsSold],
   ["Unit Price", (r) => money(r.unitPrice)],
   ["Total Amount", (r) => money(r.totalAmount)],
@@ -53,8 +55,21 @@ document.addEventListener("DOMContentLoaded", () => {
     window.location.href = "/auth/login";
     return;
   }
+  loadCountries();
   loadSummary();
 });
+
+// Fills the country dropdown from the countries the products are made in.
+async function loadCountries() {
+  try {
+    const { products } = await api("/api/product/retrieve/all");
+    const countries = [...new Set(products.map((p) => p.country).filter(Boolean))].sort();
+    document.getElementById("countryFilter").insertAdjacentHTML("beforeend",
+      countries.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(""));
+  } catch (err) {
+    showText(err.message, "error");
+  }
+}
 
 async function loadSummary() {
   const params = new URLSearchParams();
