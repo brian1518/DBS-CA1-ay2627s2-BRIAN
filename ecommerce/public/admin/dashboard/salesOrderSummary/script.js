@@ -50,6 +50,14 @@ let currentRows = [];
 let currentColumns = DETAIL_COLUMNS;
 let chart = null;
 
+// Sorting by a number also charts that number, so the bars appear in sorted order.
+const SORT_TO_METRIC = {
+  total_amount: "totalAmount",
+  order_count: "orderCount",
+  units_sold: "unitsSold",
+  avg_order_value: "avgOrderValue",
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   if (!requireLogin()) return;
   if (Number(localStorage.getItem("role")) !== 1) {
@@ -88,6 +96,8 @@ async function loadSummary() {
       : groupedColumns(groupSelect.selectedOptions[0].text);
     currentRows = data;
     renderTable(data);
+    const metric = SORT_TO_METRIC[document.getElementById("sortBy").value];
+    if (metric) document.getElementById("chartMetric").value = metric;
     renderChart();
     updateStatCards(data);
   } catch (err) {
@@ -198,6 +208,7 @@ function resetFilters() {
     if (el.tagName === "SELECT") el.selectedIndex = 0;
     else el.value = "";
   }
+  document.getElementById("chartMetric").selectedIndex = 0;
   document.getElementById("message").className = "message hidden";
   loadSummary();
 }
