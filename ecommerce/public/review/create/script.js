@@ -18,6 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
           ${escapeHtml(p.productName)}${p.unreviewedPurchases > 1 ? ` (${p.unreviewedPurchases} purchases to review)` : ""}
         </option>`).join("");
       if (selectedId) select.value = selectedId;
+      // An ID that is not in the list leaves nothing selected, so show the prompt instead.
+      if (select.selectedIndex === -1) select.selectedIndex = 0;
       return products;
     } catch (err) {
       select.innerHTML = '<option value="">Could not load products</option>';
