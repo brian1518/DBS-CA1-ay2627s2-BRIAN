@@ -1,0 +1,63 @@
+erDiagram
+    member_role ||--o{ member : "assigned to"
+    member |o--o{ sale_order : places
+    sale_order ||--o{ sale_order_item : contains
+    product ||--o{ sale_order_item : "ordered as"
+    sale_order_item ||--o| review : "reviewed in"
+    review ||--o{ comment : has
+    member ||--o{ comment : writes
+    comment |o--o{ comment : "replied to by"
+
+    member_role {
+        SERIAL id PK
+        VARCHAR(25) name
+    }
+    member {
+        SERIAL id PK
+        VARCHAR(50) username UK "NOT NULL"
+        VARCHAR(50) email UK "NOT NULL"
+        DATE dob "NOT NULL"
+        VARCHAR(255) password "NOT NULL, bcrypt hash"
+        INTEGER role FK "NOT NULL"
+        CHAR(1) gender "NOT NULL"
+    }
+    product {
+        SERIAL id PK
+        VARCHAR(255) name
+        TEXT description
+        NUMERIC unit_price "NOT NULL"
+        NUMERIC stock_quantity "NOT NULL, default 0"
+        VARCHAR(100) country
+        VARCHAR(50) product_type
+        VARCHAR(255) image_url
+        TIMESTAMP manufactured_on
+    }
+    sale_order {
+        SERIAL id PK
+        INTEGER member_id FK
+        TIMESTAMP order_datetime "NOT NULL"
+        VARCHAR(10) status
+    }
+    sale_order_item {
+        SERIAL id PK
+        INTEGER sale_order_id FK "NOT NULL"
+        INTEGER product_id FK "NOT NULL"
+        NUMERIC quantity "NOT NULL"
+    }
+    review {
+        SERIAL id PK
+        INTEGER sale_order_item_id FK,UK "NOT NULL"
+        SMALLINT rating "NOT NULL, CHECK 1 to 5"
+        VARCHAR(1000) review_text "NOT NULL, not blank"
+        TIMESTAMPTZ created_at "NOT NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+    comment {
+        SERIAL id PK
+        INTEGER review_id FK "NOT NULL, ON DELETE CASCADE"
+        INTEGER member_id FK "NOT NULL"
+        INTEGER parent_comment_id FK "with review_id, same review as parent"
+        VARCHAR(500) comment_text "NULL only when deleted"
+        BOOLEAN is_deleted "NOT NULL, default false"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }

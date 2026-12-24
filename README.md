@@ -57,6 +57,12 @@ All seeded accounts use the password `Password1!`.
 | `/review/update`, `/review/delete` | Change or remove a review |
 | `/admin/dashboard/salesOrderSummary` | Sales summary (administrator) |
 
+## ERD
+
+![ERD](docs/erd.png)
+
+The diagram is drawn from [docs/erd.mmd](docs/erd.mmd) (Mermaid).
+
 ## Database routines
 
 | Routine | Type |
