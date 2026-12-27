@@ -44,7 +44,9 @@ All seeded accounts use the password `Password1!`.
 | Username | Role |
 |---|---|
 | `admin` | Administrator |
-| `johnsmith`, `janetaylor` | Customer |
+| `johnsmith`, `janetaylor`, `mikewong` and 10 others | Customer |
+
+`johnsmith` has written reviews, and `janetaylor` and `mikewong` have commented on them, so these three show the comment rules best.
 
 ## Pages
 
@@ -83,6 +85,20 @@ SELECT * FROM get_comments(p_review_id => 1);
 SELECT * FROM get_sale_order_summary(p_group_by => 'product', p_sort_by => 'units_sold', p_limit => 5);
 SELECT * FROM get_sale_order_summary(p_country => 'Japan', p_group_by => 'month');
 ```
+
+## Tests
+
+The `ecommerce/tests` folder has one pgAdmin script per feature. Run each one in the Query Tool on a freshly seeded database. Each script prints PASS or FAIL for every case, ends with a total, and rolls back, so the data is unchanged afterwards.
+
+| Script | Cases |
+|---|---|
+| `review_tests.sql` | 43 |
+| `comment_tests.sql` | 34 |
+| `dashboard_tests.sql` | 25 |
+
+## How a request works
+
+Page script, then route (`verifyToken`, and `verifyAdmin` for the dashboard), then controller, then model, then the stored procedure or function. The member ID comes from the login token, not the request. All validation is in the database. `utils/handleError.js` maps its error codes to HTTP: `22023` to 400, `42501` to 403, `P0002` to 404 and `23505` to 409, and passes the message on to the page.
 
 ## Design rules and assumptions
 
